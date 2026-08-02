@@ -12,19 +12,21 @@ services:
 
     environment:
       CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
-
+     
       KAFKA_NODE_ID: 1
+     
       KAFKA_PROCESS_ROLES: broker,controller
-
+     
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29093
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
 
+     
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
-
+    
       KAFKA_LISTENERS: INTERNAL://0.0.0.0:29092,CONTROLLER://0.0.0.0:29093,EXTERNAL://0.0.0.0:9092
-
+     
       KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,EXTERNAL://localhost:9092
-
+     
       KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
 
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
@@ -35,5 +37,22 @@ services:
     volumes:
       - kafka_data:/var/lib/kafka/data
 
+  mongodb:
+    image: mongo:8.0
+    container_name: central-mongo
+    hostname: mongodb
+    restart: unless-stopped
+
+    ports:
+      - "27018:27017"
+
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: Central911Dev
+
+    volumes:
+      - mongodb_data:/data/db
+
 volumes:
   kafka_data:
+  mongodb_data:
