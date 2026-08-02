@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="CentralEmergencias.Api/CentralEmergencias.Api.csproj" Id="f2a49be2-89ad-4f22-a8eb-e1c6d9c0ad6c" />
+  <Project Path="CentralEmergencias.Shared/CentralEmergencias.Shared.csproj" Id="31549d97-61cd-4ea6-b5b9-c49828f29933" />
+  <Project Path="CentralEmergencias.Worker/CentralEmergencias.Worker.csproj" Id="0119c604-3551-47d9-8fa7-7e17cee320dc" />
+</Solution>
