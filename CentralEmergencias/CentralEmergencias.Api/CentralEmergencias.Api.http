@@ -1,6 +1,29 @@
-@CentralEmergencias.Api_HostAddress = http://localhost:5030
+@host = http://localhost:5030
 
-GET {{CentralEmergencias.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+POST {{host}}/api/emergencias
+Content-Type: application/json
 
-###
+{
+  "distritoId": "DISTRITO-CENTRAL",
+  "tipo": "AccidenteVial",
+  "prioridad": "Critica",
+  "serviciosRequeridos": [
+    "Ambulancia",
+    "Policia",
+    "Bomberos"
+  ],
+  "ubicacion": {
+    "direccion": "Boulevard Suyapa, frente a la universidad",
+    "ciudad": "Tegucigalpa",
+    "latitud": 14.0723,
+    "longitud": -87.1921
+  },
+  "cantidadHeridos": 4,
+  "descripcion": "Colisión entre dos vehículos con varias personas heridas.",
+  "reportante": {
+    "nombre": "Carlos",
+    "apellido": "Martinez",
+    "edad": 32,
+    "telefono": "9999-9999"
+  }
+}
