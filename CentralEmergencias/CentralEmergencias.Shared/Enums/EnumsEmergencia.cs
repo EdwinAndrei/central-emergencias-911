@@ -48,3 +48,12 @@ public enum OrigenEvento
     Individual,
     Lote
 }
+
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum EscenarioSimulacion
+{
+    Aleatorio,
+    AccidenteMasivo,
+    Tormenta,
+    EventoMasivo
+}

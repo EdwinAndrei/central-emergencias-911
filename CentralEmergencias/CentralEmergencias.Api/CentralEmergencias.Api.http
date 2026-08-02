@@ -27,3 +27,13 @@ Content-Type: application/json
     "telefono": "9999-9999"
   }
 }
+###
+
+POST {{host}}/api/emergencias/lote
+Content-Type: application/json
+
+{
+  "cantidad": 1000,
+  "escenario": "Aleatorio",
+  "distritoId": null
+}
