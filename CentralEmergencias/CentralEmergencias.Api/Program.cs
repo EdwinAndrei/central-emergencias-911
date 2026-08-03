@@ -78,6 +78,14 @@ builder.Services.AddScoped<
     BalanceService>();
 
 // =========================================================
+// REGITRO SERVICIO
+// =========================================================
+
+builder.Services.AddScoped<
+    IEmergenciasConsultaService,
+    EmergenciasConsultaService>(); 
+
+// =========================================================
 // MONGODB
 // =========================================================
 

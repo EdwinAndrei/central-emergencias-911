@@ -97,6 +97,10 @@ Content-Type: application/json
   }
 }
 
+###
+
+GET {{loadBalancer}}/api/emergencias?pagina=1&tamanoPagina=10
+Accept: application/json
 
 
 

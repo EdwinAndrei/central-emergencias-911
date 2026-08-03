@@ -18,19 +18,82 @@ public sealed class EmergenciasController : ControllerBase
     private readonly IKafkaProducer _kafkaProducer;
     private readonly IGeneradorEmergencias _generadorEmergencias;
     private readonly MongoReadContext _mongoContext;
+    private readonly IEmergenciasConsultaService
+    _emergenciasConsultaService;
     private readonly ILogger<EmergenciasController> _logger;
 
     public EmergenciasController(
-        IKafkaProducer kafkaProducer,
-        IGeneradorEmergencias generadorEmergencias,
-        MongoReadContext mongoContext,
-        ILogger<EmergenciasController> logger)
+     IKafkaProducer kafkaProducer,
+     IGeneradorEmergencias generadorEmergencias,
+     MongoReadContext mongoContext,
+     IEmergenciasConsultaService emergenciasConsultaService,
+     ILogger<EmergenciasController> logger)
     {
         _kafkaProducer = kafkaProducer;
         _generadorEmergencias = generadorEmergencias;
         _mongoContext = mongoContext;
+        _emergenciasConsultaService =
+            emergenciasConsultaService;
         _logger = logger;
     }
+
+
+    // =========================================================
+    // LISTAR EMERGENCIAS CON FILTROS Y PAGINACIÓN
+    // GET /api/emergencias
+    // =========================================================
+
+    [HttpGet]
+    [ProducesResponseType(
+        typeof(EmergenciasPaginadasResponse),
+        StatusCodes.Status200OK)]
+    public async Task<IActionResult> ObtenerEmergencias(
+        [FromQuery] ConsultarEmergenciasRequest request,
+        CancellationToken cancellationToken)
+    {
+        var resultado =
+            await _emergenciasConsultaService.ObtenerAsync(
+                request,
+                cancellationToken);
+
+        return Ok(resultado);
+    }
+
+    // =========================================================
+    // CONSULTAR EMERGENCIA POR NÚMERO DE REPORTE
+    // GET /api/emergencias/{numeroReporte}
+    // =========================================================
+
+    [HttpGet("{numeroReporte}")]
+    [ProducesResponseType(
+        typeof(EventoEmergencia),
+        StatusCodes.Status200OK)]
+    [ProducesResponseType(
+        StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ObtenerEmergenciaPorNumeroReporte(
+        string numeroReporte,
+        CancellationToken cancellationToken)
+    {
+        var emergencia =
+            await _emergenciasConsultaService
+                .ObtenerPorNumeroReporteAsync(
+                    numeroReporte,
+                    cancellationToken);
+
+        if (emergencia is null)
+        {
+            return NotFound(new
+            {
+                mensaje =
+                    "No se encontró la emergencia solicitada.",
+
+                numeroReporte
+            });
+        }
+
+        return Ok(emergencia);
+    }
+
 
     // =========================================================
     // ENVÍO INDIVIDUAL
