@@ -1,4 +1,5 @@
 @host = http://localhost:5030
+@loadBalancer = http://localhost:8080
 
 POST {{host}}/api/emergencias
 Content-Type: application/json
@@ -33,7 +34,7 @@ POST {{host}}/api/emergencias/lote
 Content-Type: application/json
 
 {
-  "cantidad": 1000,
+  "cantidad": 20,
   "escenario": "Aleatorio",
   "distritoId": null
 }
@@ -47,3 +48,55 @@ Accept: application/json
 
 GET {{host}}/api/balance/DISTRITO-CENTRAL
 Accept: application/json
+
+###
+
+PATCH {{host}}/api/emergencias/EMG-20260802055538-162785/estado
+Content-Type: application/json
+
+{
+  "estado": "Cerrada"
+}
+
+###
+
+GET {{host}}/health
+
+###
+
+GET {{host}}/api/sistema/instancia
+Accept: application/json 
+
+
+###
+
+POST {{loadBalancer}}/api/emergencias
+Content-Type: application/json
+
+{
+  "distritoId": "DISTRITO-CENTRAL",
+  "tipo": "AccidenteVial",
+  "prioridad": "Alta",
+  "serviciosRequeridos": [
+    "Ambulancia",
+    "Policia"
+  ],
+  "ubicacion": {
+    "direccion": "Boulevard Centroamérica",
+    "ciudad": "Tegucigalpa",
+    "latitud": 14.0862,
+    "longitud": -87.1921
+  },
+  "cantidadHeridos": 2,
+  "descripcion": "Prueba de tolerancia a fallos con API 1 apagada.",
+  "reportante": {
+    "nombre": "Edwin",
+    "apellido": "Garcia",
+    "edad": 22,
+    "telefono": "9999-9999"
+  }
+}
+
+
+
+

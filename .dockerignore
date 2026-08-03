@@ -1,0 +1,14 @@
+.git/
+.github/
+.vs/
+
+**/.vs/
+**/bin/
+**/obj/
+
+*.user
+*.suo
+*.cache
+*.log
+
+README.md
