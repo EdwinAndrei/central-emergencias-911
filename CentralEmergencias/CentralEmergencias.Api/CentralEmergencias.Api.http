@@ -102,5 +102,27 @@ Content-Type: application/json
 GET {{loadBalancer}}/api/emergencias?pagina=1&tamanoPagina=10
 Accept: application/json
 
+###
 
+GET {{loadBalancer}}/api/emergencias?estado=EnProcesamiento&pagina=1&tamanoPagina=10
+Accept: application/json
 
+###
+
+GET {{loadBalancer}}/api/emergencias?distritoId=DISTRITO-CENTRAL&prioridad=Critica&pagina=1&tamanoPagina=10
+Accept: application/json
+
+###
+
+GET {{loadBalancer}}/api/emergencias?buscar=Accidente&pagina=1&tamanoPagina=10
+Accept: application/json
+
+###
+
+GET {{loadBalancer}}/api/emergencias/EMG-20260802055538-162785
+Accept: application/json
+
+###
+
+GET {{loadBalancer}}/api/emergencias/EMG-NO-EXISTE
+Accept: application/json
