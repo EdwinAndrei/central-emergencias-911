@@ -37,3 +37,13 @@ Content-Type: application/json
   "escenario": "Aleatorio",
   "distritoId": null
 }
+
+###
+
+GET {{host}}/api/balance
+Accept: application/json
+
+###
+
+GET {{host}}/api/balance/DISTRITO-CENTRAL
+Accept: application/json

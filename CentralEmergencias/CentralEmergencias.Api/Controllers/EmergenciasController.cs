@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using CentralEmergencias.Api.Data;
 using CentralEmergencias.Api.Dtos;
 using CentralEmergencias.Api.Kafka;
 using CentralEmergencias.Api.Services;
@@ -6,6 +7,7 @@ using CentralEmergencias.Shared.Enums;
 using CentralEmergencias.Shared.Models;
 using Confluent.Kafka;
 using Microsoft.AspNetCore.Mvc;
+using MongoDB.Driver;
 
 namespace CentralEmergencias.Api.Controllers;
 
@@ -14,18 +16,26 @@ namespace CentralEmergencias.Api.Controllers;
 public sealed class EmergenciasController : ControllerBase
 {
     private readonly IKafkaProducer _kafkaProducer;
-    private readonly GeneradorEmergencias _generadorEmergencias;
+    private readonly IGeneradorEmergencias _generadorEmergencias;
+    private readonly MongoReadContext _mongoContext;
     private readonly ILogger<EmergenciasController> _logger;
 
     public EmergenciasController(
         IKafkaProducer kafkaProducer,
-        GeneradorEmergencias generadorEmergencias,
+        IGeneradorEmergencias generadorEmergencias,
+        MongoReadContext mongoContext,
         ILogger<EmergenciasController> logger)
     {
         _kafkaProducer = kafkaProducer;
         _generadorEmergencias = generadorEmergencias;
+        _mongoContext = mongoContext;
         _logger = logger;
     }
+
+    // =========================================================
+    // ENVÍO INDIVIDUAL
+    // POST /api/emergencias
+    // =========================================================
 
     [HttpPost]
     [ProducesResponseType(StatusCodes.Status202Accepted)]
@@ -133,7 +143,7 @@ public sealed class EmergenciasController : ControllerBase
                 evento.NumeroReporte);
 
             return StatusCode(
-                StatusCodes.Status499ClientClosedRequest,
+                499,
                 new
                 {
                     mensaje = "La solicitud fue cancelada.",
@@ -159,6 +169,11 @@ public sealed class EmergenciasController : ControllerBase
         }
     }
 
+    // =========================================================
+    // ENVÍO MASIVO
+    // POST /api/emergencias/lote
+    // =========================================================
+
     [HttpPost("lote")]
     [ProducesResponseType(StatusCodes.Status202Accepted)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -169,18 +184,20 @@ public sealed class EmergenciasController : ControllerBase
     {
         var cronometro = Stopwatch.StartNew();
 
-        var eventos = _generadorEmergencias.GenerarLote(request);
+        // Materializar la secuencia en una lista con tipo concreto
+        var eventos = (_generadorEmergencias.GenerarLote(request) as IEnumerable<EventoEmergencia>)
+                      ?.ToList()
+                      ?? throw new InvalidOperationException("GenerarLote debe devolver IEnumerable<EventoEmergencia>");
 
-        var publicaciones = new List<ResultadoPublicacionKafka>(
-            eventos.Count);
+        // Usar la propiedad Count de la lista (no la extensión genérica)
+        var publicaciones =
+            new List<ResultadoPublicacionKafka>(eventos.Count);
 
         try
         {
             /*
-             * Publicamos en bloques de 250.
-             *
-             * Esto evita crear miles de tareas simultáneamente y
-             * consumir demasiada memoria durante una prueba masiva.
+             * Publicamos los eventos en bloques de 250.
+             * Esto evita crear miles de tareas simultáneas.
              */
             foreach (var bloque in eventos.Chunk(250))
             {
@@ -202,21 +219,24 @@ public sealed class EmergenciasController : ControllerBase
                 cronometro.Elapsed.TotalSeconds,
                 0.001);
 
-            var throughput = publicaciones.Count / segundos;
+            var throughput =
+                publicaciones.Count / segundos;
 
-            var distribucionParticiones = publicaciones
-                .GroupBy(resultado => resultado.Particion)
-                .OrderBy(grupo => grupo.Key)
-                .Select(grupo => new
-                {
-                    particion = grupo.Key,
-                    mensajes = grupo.Count()
-                })
-                .ToList();
+            var distribucionParticiones =
+                publicaciones
+                    .GroupBy(resultado => resultado.Particion)
+                    .OrderBy(grupo => grupo.Key)
+                    .Select(grupo => new
+                    {
+                        particion = grupo.Key,
+                        mensajes = grupo.Count()
+                    })
+                    .ToList();
 
             _logger.LogInformation(
-                "Lote publicado. Cantidad: {Cantidad}, escenario: {Escenario}, " +
-                "tiempo: {Tiempo}s, throughput: {Throughput} eventos/s",
+                "Lote publicado. Cantidad: {Cantidad}, " +
+                "escenario: {Escenario}, tiempo: {Tiempo}s, " +
+                "throughput: {Throughput} eventos/s",
                 publicaciones.Count,
                 request.Escenario,
                 Math.Round(segundos, 3),
@@ -229,8 +249,8 @@ public sealed class EmergenciasController : ControllerBase
 
                 escenario = request.Escenario.ToString(),
 
-                distritoSolicitado = string.IsNullOrWhiteSpace(
-                    request.DistritoId)
+                distritoSolicitado =
+                    string.IsNullOrWhiteSpace(request.DistritoId)
                         ? "Distribución automática"
                         : request.DistritoId
                             .Trim()
@@ -242,7 +262,8 @@ public sealed class EmergenciasController : ControllerBase
 
                 tiempoSegundos = Math.Round(segundos, 3),
 
-                eventosPorSegundo = Math.Round(throughput, 2),
+                eventosPorSegundo =
+                    Math.Round(throughput, 2),
 
                 distribucionParticiones
             });
@@ -259,10 +280,12 @@ public sealed class EmergenciasController : ControllerBase
                 request.Cantidad);
 
             return StatusCode(
-                StatusCodes.Status499ClientClosedRequest,
+                499,
                 new
                 {
-                    mensaje = "La publicación del lote fue cancelada.",
+                    mensaje =
+                        "La publicación del lote fue cancelada.",
+
                     cantidadSolicitada = request.Cantidad,
                     cantidadPublicada = publicaciones.Count
                 });
@@ -284,9 +307,9 @@ public sealed class EmergenciasController : ControllerBase
                         "Kafka no pudo recibir completamente el lote.",
 
                     detalle = ex.Error.Reason,
-
+              
                     cantidadSolicitada = request.Cantidad,
-
+              
                     cantidadPublicada = publicaciones.Count
                 });
         }
@@ -306,8 +329,9 @@ public sealed class EmergenciasController : ControllerBase
                     mensaje =
                         "No se pudo publicar completamente el lote.",
 
+                    
                     cantidadSolicitada = request.Cantidad,
-
+                   
                     cantidadPublicada = publicaciones.Count,
 
                     tiempoTranscurridoSegundos =
@@ -318,6 +342,103 @@ public sealed class EmergenciasController : ControllerBase
         }
     }
 
+    // =========================================================
+    // ACTUALIZAR ESTADO
+    // PATCH /api/emergencias/{numeroReporte}/estado
+    // =========================================================
+
+    [HttpPatch("{numeroReporte}/estado")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ActualizarEstado(
+        string numeroReporte,
+        [FromBody] ActualizarEstadoRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(numeroReporte))
+        {
+            return BadRequest(new
+            {
+                mensaje =
+                    "El número de reporte es obligatorio."
+            });
+        }
+
+        if (request.Estado is null)
+        {
+            return BadRequest(new
+            {
+                mensaje =
+                    "Debe proporcionar un estado."
+            });
+        }
+
+        var estadoPermitido =
+            request.Estado == EstadoEmergencia.Atendida ||
+            request.Estado == EstadoEmergencia.Cerrada ||
+            request.Estado == EstadoEmergencia.Rechazada;
+
+        if (!estadoPermitido)
+        {
+            return BadRequest(new
+            {
+                mensaje =
+                    "El estado solamente puede ser " +
+                    "Atendida, Cerrada o Rechazada."
+            });
+        }
+
+        var reporteNormalizado = numeroReporte
+            .Trim()
+            .ToUpperInvariant();
+
+        var filtro =
+            Builders<EventoEmergencia>.Filter.Eq(
+                evento => evento.NumeroReporte,
+                reporteNormalizado);
+
+        var actualizacion =
+            Builders<EventoEmergencia>.Update.Set(
+                evento => evento.Estado,
+                request.Estado.Value);
+
+        var resultado =
+            await _mongoContext.Emergencias.UpdateOneAsync(
+                filtro,
+                actualizacion,
+                cancellationToken: cancellationToken);
+
+        if (resultado.MatchedCount == 0)
+        {
+            return NotFound(new
+            {
+                mensaje =
+                    "No se encontró la emergencia solicitada.",
+
+                numeroReporte = reporteNormalizado
+            });
+        }
+
+        _logger.LogInformation(
+            "Emergencia {NumeroReporte} actualizada al estado {Estado}",
+            reporteNormalizado,
+            request.Estado.Value);
+
+        return Ok(new
+        {
+            mensaje =
+                "El estado de la emergencia fue actualizado.",
+
+            numeroReporte = reporteNormalizado,
+
+            estado = request.Estado.Value.ToString()
+        });
+    }
+
+    // =========================================================
+    // MÉTODOS PRIVADOS
+    // =========================================================
 
     private static string GenerarNumeroReporte()
     {
@@ -325,6 +446,7 @@ public sealed class EmergenciasController : ControllerBase
             .ToString("N")[..6]
             .ToUpperInvariant();
 
-        return $"EMG-{DateTime.UtcNow:yyyyMMddHHmmss}-{codigo}";
+        return
+            $"EMG-{DateTime.UtcNow:yyyyMMddHHmmss}-{codigo}";
     }
 }
