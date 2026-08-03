@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Central de Emergencias 911</title>
+
+    <link
+        rel="stylesheet"
+        href="styles.css"
+    >
+</head>
+
+<body>
+    <!-- Mensajes temporales de éxito o error -->
+    <div
+        id="toast"
+        class="toast"
+        role="alert"
+    ></div>
+
+    <div class="app-layout">
+
+        <!-- =================================================
+             MENÚ LATERAL
+        ================================================== -->
+
+        <aside class="sidebar">
+
+            <div class="brand">
+                <div class="brand-icon">
+                    911
+                </div>
+
+                <div>
+                    <h1>Central</h1>
+                    <p>Emergencias</p>
+                </div>
+            </div>
+
+            <nav class="navigation">
+
+                <button
+                    class="nav-button active"
+                    data-view="dashboard"
+                    type="button"
+                >
+                    <span class="nav-icon">◫</span>
+
+                    <span>Dashboard</span>
+                </button>
+
+                <button
+                    class="nav-button"
+                    data-view="registro"
+                    type="button"
+                >
+                    <span class="nav-icon">＋</span>
+
+                    <span>Nueva emergencia</span>
+                </button>
+
+                <button
+                    class="nav-button"
+                    data-view="operaciones"
+                    type="button"
+                >
+                    <span class="nav-icon">≡</span>
+
+                    <span>Operaciones</span>
+                </button>
+
+            </nav>
+
+            <div class="system-card">
+
+                <div class="system-card-header">
+                    <span>Estado del sistema</span>
+
+                    <span
+                        id="system-indicator"
+                        class="status-dot checking"
+                    ></span>
+                </div>
+
+                <p id="system-status">
+                    Comprobando conexión...
+                </p>
+
+                <small>
+                    NGINX → API-1 / API-2
+                </small>
+
+            </div>
+
+        </aside>
+
+        <!-- =================================================
+             CONTENIDO
+        ================================================== -->
+
+        <main class="main-content">
+
+            <header class="topbar">
+
+                <div>
+                    <p class="eyebrow">
+                        Centro de operaciones
+                    </p>
+
+                    <h2 id="page-title">
+                        Dashboard principal
+                    </h2>
+                </div>
+
+                <div class="topbar-right">
+
+                    <div class="clock-box">
+                        <span id="current-date"></span>
+                        <strong id="current-time"></strong>
+                    </div>
+
+                    <div class="operator-box">
+                        <div class="operator-avatar">
+                            OP
+                        </div>
+
+                        <div>
+                            <strong>Operador</strong>
+                            <span>Sistema 911</span>
+                        </div>
+                    </div>
+
+                </div>
+
+            </header>
+
+            <!-- =================================================
+                 PANTALLA 1: DASHBOARD
+            ================================================== -->
+
+            <section
+                id="view-dashboard"
+                class="view active"
+            >
+
+                <div class="summary-grid">
+
+                    <article class="summary-card">
+                        <div>
+                            <span>Llamadas activas</span>
+
+                            <strong id="total-active">
+                                0
+                            </strong>
+                        </div>
+
+                        <div class="summary-icon danger">
+                            !
+                        </div>
+                    </article>
+
+                    <article class="summary-card">
+                        <div>
+                            <span>Emergencias críticas</span>
+
+                            <strong id="total-critical">
+                                0
+                            </strong>
+                        </div>
+
+                        <div class="summary-icon warning">
+                            ▲
+                        </div>
+                    </article>
+
+                    <article class="summary-card">
+                        <div>
+                            <span>Distritos saturados</span>
+
+                            <strong id="total-saturated">
+                                0
+                            </strong>
+                        </div>
+
+                        <div class="summary-icon purple">
+                            ◉
+                        </div>
+                    </article>
+
+                    <article class="summary-card">
+                        <div>
+                            <span>Unidades disponibles</span>
+
+                            <strong id="total-units">
+                                0
+                            </strong>
+                        </div>
+
+                        <div class="summary-icon success">
+                            ✓
+                        </div>
+                    </article>
+
+                </div>
+
+                <div class="dashboard-grid">
+
+                    <article class="panel district-panel">
+
+                        <div class="panel-header">
+                            <div>
+                                <span class="panel-label">
+                                    MONITOREO TERRITORIAL
+                                </span>
+
+                                <h3>
+                                    Balance por distrito
+                                </h3>
+                            </div>
+
+                            <button
+                                id="refresh-dashboard"
+                                class="secondary-button"
+                                type="button"
+                            >
+                                Actualizar
+                            </button>
+                        </div>
+
+                        <div
+                            id="district-grid"
+                            class="district-grid"
+                        >
+                            <div class="empty-state">
+                                Cargando distritos...
+                            </div>
+                        </div>
+
+                    </article>
+
+                    <article class="panel recent-panel">
+
+                        <div class="panel-header">
+                            <div>
+                                <span class="panel-label">
+                                    ACTIVIDAD EN TIEMPO REAL
+                                </span>
+
+                                <h3>
+                                    Emergencias recientes
+                                </h3>
+                            </div>
+                        </div>
+
+                        <div
+                            id="recent-emergencies"
+                            class="recent-list"
+                        >
+                            <div class="empty-state">
+                                Cargando actividad...
+                            </div>
+                        </div>
+
+                    </article>
+
+                </div>
+
+                <!-- Simulación masiva dentro del dashboard -->
+
+                <article class="panel simulation-panel">
+
+                    <div class="panel-header">
+                        <div>
+                            <span class="panel-label">
+                                GENERADOR DE EVENTOS
+                            </span>
+
+                            <h3>
+                                Simulación masiva
+                            </h3>
+
+                            <p>
+                                Genera un pico controlado de emergencias
+                                y mide el throughput de Kafka.
+                            </p>
+                        </div>
+                    </div>
+
+                    <form
+                        id="batch-form"
+                        class="simulation-form"
+                    >
+
+                        <div class="form-field">
+                            <label for="batch-quantity">
+                                Cantidad
+                            </label>
+
+                            <input
+                                id="batch-quantity"
+                                name="cantidad"
+                                type="number"
+                                min="1"
+                                max="5000"
+                                value="100"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-field">
+                            <label for="batch-scenario">
+                                Escenario
+                            </label>
+
+                            <select
+                                id="batch-scenario"
+                                name="escenario"
+                            >
+                                <option value="Aleatorio">
+                                    Aleatorio
+                                </option>
+
+                                <option value="AccidenteMasivo">
+                                    Accidente masivo
+                                </option>
+
+                                <option value="Tormenta">
+                                    Tormenta
+                                </option>
+
+                                <option value="EventoMasivo">
+                                    Evento masivo
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="batch-district">
+                                Distrito
+                            </label>
+
+                            <select
+                                id="batch-district"
+                                name="distritoId"
+                            >
+                                <option value="">
+                                    Distribución automática
+                                </option>
+
+                                <option value="DISTRITO-CENTRAL">
+                                    Distrito Central
+                                </option>
+
+                                <option value="DISTRITO-NORTE">
+                                    Distrito Norte
+                                </option>
+
+                                <option value="DISTRITO-SUR">
+                                    Distrito Sur
+                                </option>
+
+                                <option value="DISTRITO-ESTE">
+                                    Distrito Este
+                                </option>
+
+                                <option value="DISTRITO-OESTE">
+                                    Distrito Oeste
+                                </option>
+                            </select>
+                        </div>
+
+                        <button
+                            id="batch-submit"
+                            class="primary-button"
+                            type="submit"
+                        >
+                            Iniciar simulación
+                        </button>
+
+                    </form>
+
+                    <div
+                        id="batch-result"
+                        class="batch-result hidden"
+                    ></div>
+
+                </article>
+
+            </section>
+
+            <!-- =================================================
+                 PANTALLA 2: REGISTRAR EMERGENCIA
+            ================================================== -->
+
+            <section
+                id="view-registro"
+                class="view"
+            >
+
+                <div class="form-layout">
+
+                    <article class="panel emergency-form-panel">
+
+                        <div class="panel-header">
+                            <div>
+                                <span class="panel-label">
+                                    NUEVO REPORTE
+                                </span>
+
+                                <h3>
+                                    Registrar emergencia
+                                </h3>
+
+                                <p>
+                                    El reporte será validado y enviado
+                                    al topic de Kafka.
+                                </p>
+                            </div>
+                        </div>
+
+                        <form
+                            id="emergency-form"
+                            class="emergency-form"
+                        >
+
+                            <div class="form-section">
+                                <h4>
+                                    Clasificación
+                                </h4>
+
+                                <div class="form-grid">
+
+                                    <div class="form-field">
+                                        <label for="district">
+                                            Distrito
+                                        </label>
+
+                                        <select
+                                            id="district"
+                                            name="distritoId"
+                                            required
+                                        >
+                                            <option value="">
+                                                Seleccione
+                                            </option>
+
+                                            <option value="DISTRITO-CENTRAL">
+                                                Distrito Central
+                                            </option>
+
+                                            <option value="DISTRITO-NORTE">
+                                                Distrito Norte
+                                            </option>
+
+                                            <option value="DISTRITO-SUR">
+                                                Distrito Sur
+                                            </option>
+
+                                            <option value="DISTRITO-ESTE">
+                                                Distrito Este
+                                            </option>
+
+                                            <option value="DISTRITO-OESTE">
+                                                Distrito Oeste
+                                            </option>
+                                        </select>
+                                    </div>
+
+                                    <div class="form-field">
+                                        <label for="emergency-type">
+                                            Tipo de emergencia
+                                        </label>
+
+                                        <select
+                                            id="emergency-type"
+                                            name="tipo"
+                                            required
+                                        >
+                                            <option value="">
+                                                Seleccione
+                                            </option>
+
+                                            <option value="AccidenteVial">
+                                                Accidente vial
+                                            </option>
+
+                                            <option value="Incendio">
+                                                Incendio
+                                            </option>
+
+                                            <option value="Robo">
+                                                Robo
+                                            </option>
+
+                                            <option value="EmergenciaMedica">
+                                                Emergencia médica
+                                            </option>
+
+                                            <option value="Violencia">
+                                                Violencia
+                                            </option>
+
+                                            <option value="DesastreNatural">
+                                                Desastre natural
+                                            </option>
+
+                                            <option value="Otro">
+                                                Otro
+                                            </option>
+                                        </select>
+                                    </div>
+
+                                    <div class="form-field">
+                                        <label for="priority">
+                                            Prioridad
+                                        </label>
+
+                                        <select
+                                            id="priority"
+                                            name="prioridad"
+                                            required
+                                        >
+                                            <option value="">
+                                                Seleccione
+                                            </option>
+
+                                            <option value="Baja">
+                                                Baja
+                                            </option>
+
+                                            <option value="Media">
+                                                Media
+                                            </option>
+
+                                            <option value="Alta">
+                                                Alta
+                                            </option>
+
+                                            <option value="Critica">
+                                                Crítica
+                                            </option>
+                                        </select>
+                                    </div>
+
+                                    <div class="form-field">
+                                        <label for="injured">
+                                            Cantidad de heridos
+                                        </label>
+
+                                        <input
+                                            id="injured"
+                                            name="cantidadHeridos"
+                                            type="number"
+                                            min="0"
+                                            max="1000"
+                                            value="0"
+                                            required
+                                        >
+                                    </div>
+
+                                </div>
+                            </div>
+
+                            <div class="form-section">
+                                <h4>
+                                    Servicios requeridos
+                                </h4>
+
+                                <div class="service-options">
+
+                                    <label class="service-option">
+                                        <input
+                                            type="checkbox"
+                                            name="servicios"
+                                            value="Ambulancia"
+                                        >
+
+                                        <span>
+                                            Ambulancia
+                                        </span>
+                                    </label>
+
+                                    <label class="service-option">
+                                        <input
+                                            type="checkbox"
+                                            name="servicios"
+                                            value="Policia"
+                                        >
+
+                                        <span>
+                                            Policía
+                                        </span>
+                                    </label>
+
+                                    <label class="service-option">
+                                        <input
+                                            type="checkbox"
+                                            name="servicios"
+                                            value="Bomberos"
+                                        >
+
+                                        <span>
+                                            Bomberos
+                                        </span>
+                                    </label>
+
+                                    <label class="service-option">
+                                        <input
+                                            type="checkbox"
+                                            name="servicios"
+                                            value="Rescate"
+                                        >
+
+                                        <span>
+                                            Rescate
+                                        </span>
+                                    </label>
+
+                                </div>
+                            </div>
+
+                            <div class="form-section">
+                                <h4>
+                                    Ubicación
+                                </h4>
+
+                                <div class="form-grid">
+
+                                    <div class="form-field full-width">
+                                        <label for="address">
+                                            Dirección
+                                        </label>
+
+                                        <input
+                                            id="address"
+                                            name="direccion"
+                                            type="text"
+                                            minlength="5"
+                                            placeholder="Ej. Boulevard Suyapa, frente a..."
+                                            required
+                                        >
+                                    </div>
+
+                                    <div class="form-field">
+                                        <label for="city">
+                                            Ciudad
+                                        </label>
+
+                                        <input
+                                            id="city"
+                                            name="ciudad"
+                                            type="text"
+                                            value="Tegucigalpa"
+                                            required
+                                        >
+                                    </div>
+
+                                    <div class="form-field">
+                                        <label for="latitude">
+                                            Latitud
+                                        </label>
+
+                                        <input
+                                            id="latitude"
+                                            name="latitud"
+                                            type="number"
+                                            step="any"
+                                            placeholder="14.0723"
+                                        >
+                                    </div>
+
+                                    <div class="form-field">
+                                        <label for="longitude">
+                                            Longitud
+                                        </label>
+
+                                        <input
+                                            id="longitude"
+                                            name="longitud"
+                                            type="number"
+                                            step="any"
+                                            placeholder="-87.1921"
+                                        >
+                                    </div>
+
+                                </div>
+                            </div>
+
+                            <div class="form-section">
+                                <h4>
+                                    Descripción
+                                </h4>
+
+                                <div class="form-field">
+                                    <label for="description">
+                                        Detalles del incidente
+                                    </label>
+
+                                    <textarea
+                                        id="description"
+                                        name="descripcion"
+                                        minlength="10"
+                                        maxlength="500"
+                                        rows="5"
+                                        placeholder="Describa claramente lo ocurrido..."
+                                        required
+                                    ></textarea>
+                                </div>
+                            </div>
+
+                            <div class="form-section">
+                                <h4>
+                                    Datos del reportante
+                                    <span class="optional">
+                                        Opcional
+                                    </span>
+                                </h4>
+
+                                <div class="form-grid">
+
+                                    <div class="form-field">
+                                        <label for="reporter-name">
+                                            Nombre
+                                        </label>
+
+                                        <input
+                                            id="reporter-name"
+                                            name="nombre"
+                                            type="text"
+                                        >
+                                    </div>
+
+                                    <div class="form-field">
+                                        <label for="reporter-lastname">
+                                            Apellido
+                                        </label>
+
+                                        <input
+                                            id="reporter-lastname"
+                                            name="apellido"
+                                            type="text"
+                                        >
+                                    </div>
+
+                                    <div class="form-field">
+                                        <label for="reporter-age">
+                                            Edad
+                                        </label>
+
+                                        <input
+                                            id="reporter-age"
+                                            name="edad"
+                                            type="number"
+                                            min="0"
+                                            max="120"
+                                        >
+                                    </div>
+
+                                    <div class="form-field">
+                                        <label for="reporter-phone">
+                                            Teléfono
+                                        </label>
+
+                                        <input
+                                            id="reporter-phone"
+                                            name="telefono"
+                                            type="text"
+                                        >
+                                    </div>
+
+                                </div>
+                            </div>
+
+                            <div class="form-actions">
+
+                                <button
+                                    type="reset"
+                                    class="secondary-button"
+                                >
+                                    Limpiar
+                                </button>
+
+                                <button
+                                    id="emergency-submit"
+                                    type="submit"
+                                    class="primary-button danger-button"
+                                >
+                                    Enviar emergencia
+                                </button>
+
+                            </div>
+
+                        </form>
+
+                    </article>
+
+                    <aside class="form-help-panel">
+
+                        <div class="help-icon">
+                            911
+                        </div>
+
+                        <h3>
+                            Protocolo de registro
+                        </h3>
+
+                        <p>
+                            Verifique ubicación, prioridad y servicios
+                            antes de enviar el reporte.
+                        </p>
+
+                        <div class="help-step">
+                            <span>1</span>
+                            <p>Clasifique la emergencia.</p>
+                        </div>
+
+                        <div class="help-step">
+                            <span>2</span>
+                            <p>Seleccione los recursos necesarios.</p>
+                        </div>
+
+                        <div class="help-step">
+                            <span>3</span>
+                            <p>Confirme la dirección del incidente.</p>
+                        </div>
+
+                        <div class="help-step">
+                            <span>4</span>
+                            <p>Envíe el evento a Kafka.</p>
+                        </div>
+
+                        <div
+                            id="registration-result"
+                            class="registration-result hidden"
+                        ></div>
+
+                    </aside>
+
+                </div>
+
+            </section>
+
+            <!-- =================================================
+                 PANTALLA 3: OPERACIONES
+            ================================================== -->
+
+            <section
+                id="view-operaciones"
+                class="view"
+            >
+
+                <article class="panel">
+
+                    <div class="panel-header">
+                        <div>
+                            <span class="panel-label">
+                                GESTIÓN OPERATIVA
+                            </span>
+
+                            <h3>
+                                Emergencias registradas
+                            </h3>
+
+                            <p>
+                                Consulte, filtre y actualice los reportes.
+                            </p>
+                        </div>
+                    </div>
+
+                    <form
+                        id="filters-form"
+                        class="filters-form"
+                    >
+
+                        <div class="form-field search-field">
+                            <label for="filter-search">
+                                Buscar
+                            </label>
+
+                            <input
+                                id="filter-search"
+                                name="buscar"
+                                type="search"
+                                placeholder="Número, dirección o descripción"
+                            >
+                        </div>
+
+                        <div class="form-field">
+                            <label for="filter-district">
+                                Distrito
+                            </label>
+
+                            <select
+                                id="filter-district"
+                                name="distritoId"
+                            >
+                                <option value="">
+                                    Todos
+                                </option>
+
+                                <option value="DISTRITO-CENTRAL">
+                                    Central
+                                </option>
+
+                                <option value="DISTRITO-NORTE">
+                                    Norte
+                                </option>
+
+                                <option value="DISTRITO-SUR">
+                                    Sur
+                                </option>
+
+                                <option value="DISTRITO-ESTE">
+                                    Este
+                                </option>
+
+                                <option value="DISTRITO-OESTE">
+                                    Oeste
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="filter-priority">
+                                Prioridad
+                            </label>
+
+                            <select
+                                id="filter-priority"
+                                name="prioridad"
+                            >
+                                <option value="">
+                                    Todas
+                                </option>
+
+                                <option value="Baja">
+                                    Baja
+                                </option>
+
+                                <option value="Media">
+                                    Media
+                                </option>
+
+                                <option value="Alta">
+                                    Alta
+                                </option>
+
+                                <option value="Critica">
+                                    Crítica
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="filter-state">
+                                Estado
+                            </label>
+
+                            <select
+                                id="filter-state"
+                                name="estado"
+                            >
+                                <option value="">
+                                    Todos
+                                </option>
+
+                                <option value="Recibida">
+                                    Recibida
+                                </option>
+
+                                <option value="EnProcesamiento">
+                                    En procesamiento
+                                </option>
+
+                                <option value="Atendida">
+                                    Atendida
+                                </option>
+
+                                <option value="Cerrada">
+                                    Cerrada
+                                </option>
+
+                                <option value="Rechazada">
+                                    Rechazada
+                                </option>
+                            </select>
+                        </div>
+
+                        <button
+                            type="submit"
+                            class="primary-button"
+                        >
+                            Aplicar filtros
+                        </button>
+
+                        <button
+                            id="clear-filters"
+                            type="button"
+                            class="secondary-button"
+                        >
+                            Limpiar
+                        </button>
+
+                    </form>
+
+                    <div class="table-wrapper">
+
+                        <table class="operations-table">
+
+                            <thead>
+                                <tr>
+                                    <th>Reporte</th>
+                                    <th>Fecha</th>
+                                    <th>Distrito</th>
+                                    <th>Tipo</th>
+                                    <th>Prioridad</th>
+                                    <th>Estado</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="emergencies-table-body">
+                                <tr>
+                                    <td colspan="7">
+                                        Cargando emergencias...
+                                    </td>
+                                </tr>
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                    <div class="pagination">
+
+                        <button
+                            id="previous-page"
+                            class="secondary-button"
+                            type="button"
+                        >
+                            Anterior
+                        </button>
+
+                        <span id="pagination-info">
+                            Página 1
+                        </span>
+
+                        <button
+                            id="next-page"
+                            class="secondary-button"
+                            type="button"
+                        >
+                            Siguiente
+                        </button>
+
+                    </div>
+
+                </article>
+
+            </section>
+
+        </main>
+
+    </div>
+
+    <!-- =====================================================
+         MODAL DE DETALLE
+    ====================================================== -->
+
+    <dialog id="detail-dialog">
+
+        <div class="dialog-header">
+            <div>
+                <span class="panel-label">
+                    DETALLE DEL REPORTE
+                </span>
+
+                <h3 id="detail-report">
+                    Emergencia
+                </h3>
+            </div>
+
+            <button
+                id="close-dialog"
+                type="button"
+                class="dialog-close"
+            >
+                ×
+            </button>
+        </div>
+
+        <div
+            id="detail-content"
+            class="detail-content"
+        ></div>
+
+        <div class="dialog-actions">
+
+            <button
+                id="mark-attended"
+                type="button"
+                class="secondary-button"
+            >
+                Marcar atendida
+            </button>
+
+            <button
+                id="mark-closed"
+                type="button"
+                class="primary-button"
+            >
+                Cerrar emergencia
+            </button>
+
+        </div>
+
+    </dialog>
+
+    <script src="app.js"></script>
+</body>
+</html>
